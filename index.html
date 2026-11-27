@@ -80,9 +80,9 @@
       font-size: 12px;
       font-weight: 600;
     }
-    .badge-active   { background: #16a34a; color: #fff; }
-    .badge-inactive { background: #d97706; color: #fff; }
-    .badge-cancelled { background: #6b7280; color: #fff; }
+    .badge-active    { background: #16a34a; color: #fff; }
+    .badge-inactive  { background: #d97706; color: #fff; }
+    .badge-refunded  { background: #6b7280; color: #fff; }
 
     /* Buttons right-aligned */
     .ar-actions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
@@ -358,15 +358,15 @@
     }
 
     /* ── State visibility helpers ───────────────────────────────────── */
-    .show-active, .show-inactive, .show-cancelled { display: none; }
+    .show-active, .show-inactive, .show-refunded { display: none; }
     .st-active    .show-active    { display: flex; }
     .st-inactive  .show-inactive  { display: flex; }
-    .st-cancelled .show-cancelled { display: flex; }
+    .st-refunded  .show-refunded  { display: flex; }
 
     /* For non-flex elements */
-    .st-active    .show-active.block   { display: block; }
-    .st-inactive  .show-inactive.block { display: block; }
-    .st-cancelled .show-cancelled.block { display: block; }
+    .st-active    .show-active.block    { display: block; }
+    .st-inactive  .show-inactive.block  { display: block; }
+    .st-refunded  .show-refunded.block  { display: block; }
   </style>
 </head>
 <body>
@@ -383,7 +383,7 @@
     <span class="ar-title">Automatic renewal</span>
     <span class="badge badge-active   show-active">Active</span>
     <span class="badge badge-inactive show-inactive">Inactive</span>
-    <span class="badge badge-cancelled show-cancelled">Cancelled</span>
+    <span class="badge badge-refunded  show-refunded">Refunded</span>
 
     <div class="ar-actions">
 
@@ -398,10 +398,8 @@
         <button class="btn btn-outline-grey" onclick="openModal('modal-refund')">Refund previous month</button>
       </div>
 
-      <!-- Cancelled state -->
-      <div class="show-cancelled" style="display:none; gap:10px;">
-        <button class="btn btn-outline-grey" onclick="openModal('modal-refund-cancelled')">Refund previous month</button>
-      </div>
+      <!-- Refunded state — no actions available -->
+      <div class="show-refunded" style="display:none; gap:10px;"></div>
 
     </div>
   </div>
@@ -416,7 +414,7 @@
       <div class="info-label">Next payment</div>
       <div class="info-value" id="val-next">27/12/2026</div>
     </div>
-    <div class="ar-info-item show-cancelled block" style="display:none; flex-direction:column;">
+    <div class="ar-info-item show-refunded block" style="display:none; flex-direction:column;">
       <div class="info-label">Next payment</div>
       <div class="info-value" style="color:#9ca3af;">None</div>
     </div>
@@ -426,9 +424,9 @@
     </div>
   </div>
 
-  <!-- Cancelled notice -->
-  <div class="ar-notice show-cancelled block" id="cancelled-notice" style="color:#6b7280; font-size:13px; display:none;">
-    The automatic renewal has been permanently cancelled. The ad will remain online until its expiry date. Reactivation is no longer possible.
+  <!-- Refunded notice -->
+  <div class="ar-notice show-refunded block" id="refunded-notice" style="color:#6b7280; font-size:13px; display:none;">
+    The automatic renewal has been permanently cancelled and a refund has been issued. The ad will remain online until its expiry date. No further charges will apply.
   </div>
 
 </div><!-- /ar-panel -->
@@ -541,69 +539,35 @@
 </div>
 
 
-<!-- ════════════════════════════════════════════════════════════════════
-     MODAL — Refund previous month  (from Cancelled — no subscription impact)
-═══════════════════════════════════════════════════════════════════════ -->
-<div class="modal-overlay" id="modal-refund-cancelled">
-  <div class="modal">
-    <div class="modal-title">Refund previous month</div>
-    <div class="modal-body">
-      <p>The automatic renewal is already permanently cancelled. This refund will not affect the subscription status.</p>
-      <div class="modal-amount">
-        <div>
-          <div class="a-label">Refund amount</div>
-          <div style="font-size:11px; color:#9ca3af; margin-top:2px;">Last payment — 27/11/2026</div>
-        </div>
-        <div class="a-val">99,90 € HT</div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-cancel" onclick="closeModal('modal-refund-cancelled')">Cancel</button>
-      <button class="btn btn-solid-red" onclick="confirmRefundOnly()">Confirm refund</button>
-    </div>
-  </div>
-</div>
-
 
 <script>
   /* ── State management ─────────────────────────────────────────────── */
   let state = 'active';
   let historyCount = 0;
 
-  function setState(s, btn) {
+  function setState(s) {
     state = s;
-    const root = document.getElementById('root');
-    root.className = 'page st-' + s;
+    document.getElementById('root').className = 'page st-' + s;
 
-    // Active/Inactive info row: show/hide Next payment
-    document.querySelectorAll('.show-active, .show-inactive, .show-cancelled').forEach(el => {
+    // Show/hide conditional info row items
+    document.querySelectorAll('.show-active, .show-inactive, .show-refunded').forEach(el => {
       const show =
-        (el.classList.contains('show-active')    && s === 'active')    ||
-        (el.classList.contains('show-inactive')  && s === 'inactive')  ||
-        (el.classList.contains('show-cancelled') && s === 'cancelled');
+        (el.classList.contains('show-active')   && s === 'active')   ||
+        (el.classList.contains('show-inactive') && s === 'inactive') ||
+        (el.classList.contains('show-refunded') && s === 'refunded');
       if (el.tagName === 'DIV' && !el.classList.contains('ar-actions') && !el.classList.contains('ar-notice')) {
         el.style.display = show ? 'flex' : 'none';
       }
     });
 
-    // Cancelled notice
-    const notice = document.getElementById('cancelled-notice');
-    notice.style.display = s === 'cancelled' ? 'block' : 'none';
+    // Refunded notice
+    const notice = document.getElementById('refunded-notice');
+    notice.style.display = s === 'refunded' ? 'block' : 'none';
 
     // Action buttons in header
-    document.querySelectorAll('.ar-actions > div').forEach(el => {
-      el.style.display = 'none';
-    });
-    const map = { active: 0, inactive: 1, cancelled: 2 };
+    document.querySelectorAll('.ar-actions > div').forEach(el => { el.style.display = 'none'; });
+    const map = { active: 0, inactive: 1, refunded: 2 };
     document.querySelectorAll('.ar-actions > div')[map[s]].style.display = 'flex';
-
-    // Demo buttons
-    document.querySelectorAll('.demo-btn').forEach(b => b.classList.remove('on'));
-    if (btn) btn.classList.add('on');
-
-    // Reset checkbox
-    const cb = document.getElementById('refund-check');
-    if (cb) { cb.checked = false; updateRefundBtn(); }
   }
 
   /* ── Tabs ─────────────────────────────────────────────────────────── */
@@ -647,33 +611,21 @@
   /* ── Actions ──────────────────────────────────────────────────────── */
   function confirmDeactivate() {
     closeModal('modal-deactivate');
-    setState('inactive', document.querySelectorAll('.demo-btn')[1]);
+    setState('inactive');
     addHistory('Deactivate automatic renewal', 'Yes');
   }
 
   function confirmRefund() {
     closeModal('modal-refund');
     // 1 — Cancel subscription first (rule per LBCSUBSCRI-1071)
-    setState('cancelled', document.querySelectorAll('.demo-btn')[2]);
+    // 2 — Refund issued → final state is "Refunded"
+    setState('refunded');
     addHistory('Subscription cancelled', 'Yes');
-    // 2 — Refund
-    addHistory('Refund previous month — 99,90 € HT', 'Yes');
-  }
-
-  function confirmRefundOnly() {
-    closeModal('modal-refund-cancelled');
     addHistory('Refund previous month — 99,90 € HT', 'Yes');
   }
 
   /* ── Init ─────────────────────────────────────────────────────────── */
-  document.getElementById('root').className = 'page st-active';
-  document.querySelectorAll('.ar-actions > div').forEach((el, i) => {
-    el.style.display = i === 0 ? 'flex' : 'none';
-  });
-  // Show active-only info fields
-  document.querySelectorAll('.show-active').forEach(el => {
-    el.style.display = 'flex';
-  });
+  setState('active');
 </script>
 </body>
 </html>
