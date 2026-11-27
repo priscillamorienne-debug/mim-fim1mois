@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIM – Automatic renewal – LBCSUBSCRI-1071</title>
+  <style>
+    /* ── Reset ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f5f5;
+      color: #1a1a1a;
+      font-size: 14px;
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    /* ── Demo switcher ──────────────────────────────────────────────── */
+    .demo-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: #888;
+    }
+    .demo-bar span { font-weight: 600; color: #555; }
+    .demo-btn {
+      padding: 3px 10px;
+      border-radius: 3px;
+      border: 1px solid #ccc;
+      background: #fff;
+      color: #555;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .demo-btn.on { border-color: #555; background: #555; color: #fff; font-weight: 600; }
+    .demo-btn:hover:not(.on) { background: #f0f0f0; }
+    .demo-bar .ticket {
+      margin-left: auto;
+      font-size: 11px;
+      color: #aaa;
+    }
+    .demo-bar .ticket a { color: #6366f1; text-decoration: none; }
+    .demo-bar .ticket a:hover { text-decoration: underline; }
+
+    /* ── Page wrapper ───────────────────────────────────────────────── */
+    .page { max-width: 1100px; }
+
+    /* ── Automatic renewal panel ────────────────────────────────────── */
+    .ar-panel {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+      margin-bottom: 0;
+    }
+
+    /* Header row */
+    .ar-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 20px;
+      background: #f9fafb;
+      border-bottom: 1px solid #e5e7eb;
+      border-radius: 4px 4px 0 0;
+    }
+    .ar-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: #111827;
+    }
+
+    /* Status badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-active   { background: #16a34a; color: #fff; }
+    .badge-inactive { background: #d97706; color: #fff; }
+    .badge-cancelled { background: #6b7280; color: #fff; }
+
+    /* Buttons right-aligned */
+    .ar-actions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+
+    .btn {
+      padding: 7px 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      background: transparent;
+      transition: background .12s, color .12s;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* Grey outlined — secondary */
+    .btn-outline-grey {
+      border: 1px solid #d1d5db;
+      color: #6b7280;
+    }
+    .btn-outline-grey:hover:not(:disabled) { background: #f3f4f6; color: #374151; }
+
+    /* Red outlined — destructive / deactivate */
+    .btn-outline-red {
+      border: 1px solid #dc2626;
+      color: #dc2626;
+    }
+    .btn-outline-red:hover:not(:disabled) { background: #fef2f2; }
+
+    /* Green outlined — reactivate */
+    .btn-outline-green {
+      border: 1px solid #16a34a;
+      color: #16a34a;
+    }
+    .btn-outline-green:hover:not(:disabled) { background: #f0fdf4; }
+
+    /* Modal primary confirm */
+    .btn-solid-grey {
+      border: 1px solid #374151;
+      background: #374151;
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-solid-grey:hover:not(:disabled) { background: #1f2937; }
+
+    .btn-solid-red {
+      border: 1px solid #dc2626;
+      background: #dc2626;
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-solid-red:hover:not(:disabled) { background: #b91c1c; }
+
+    .btn-solid-green {
+      border: 1px solid #16a34a;
+      background: #16a34a;
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-solid-green:hover:not(:disabled) { background: #15803d; }
+
+    .btn-cancel {
+      border: 1px solid #e5e7eb;
+      color: #6b7280;
+      background: #fff;
+    }
+    .btn-cancel:hover { background: #f9fafb; }
+
+    /* ── Payment info row ───────────────────────────────────────────── */
+    .ar-info {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 18px 20px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .ar-info-item {}
+    .ar-info-item .info-label { font-weight: 700; font-size: 13px; color: #111827; margin-bottom: 3px; }
+    .ar-info-item .info-value { font-size: 13px; color: #374151; }
+
+    /* Cancelled info notice */
+    .ar-notice {
+      display: none;
+      padding: 12px 20px;
+      font-size: 13px;
+      color: #374151;
+      border-bottom: 1px solid #e5e7eb;
+      background: #fff;
+    }
+    .ar-notice.show { display: block; }
+
+    /* ── History section ────────────────────────────────────────────── */
+    .history-panel {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+    }
+    .history-header {
+      padding: 14px 20px;
+      font-weight: 700;
+      font-size: 15px;
+      color: #111827;
+      background: #f9fafb;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 0 20px;
+      background: #fff;
+    }
+    .tab {
+      padding: 12px 16px;
+      font-size: 14px;
+      color: #6b7280;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      font-weight: 400;
+    }
+    .tab:hover { color: #374151; }
+    .tab.active { color: #4f46e5; border-bottom-color: #4f46e5; font-weight: 500; }
+
+    /* History table */
+    .history-table-wrap { padding: 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    thead tr { background: #f9fafb; }
+    thead th {
+      padding: 10px 20px;
+      text-align: left;
+      font-weight: 500;
+      color: #9ca3af;
+      font-size: 12px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    tbody td {
+      padding: 11px 20px;
+      border-bottom: 1px solid #f3f4f6;
+      color: #374151;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    .empty-row td {
+      text-align: center;
+      color: #9ca3af;
+      padding: 28px 20px;
+      font-size: 13px;
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 10px 20px;
+      border-top: 1px solid #f3f4f6;
+      font-size: 13px;
+      color: #6b7280;
+    }
+    .pag-btn {
+      width: 28px; height: 28px;
+      border: 1px solid #e5e7eb;
+      border-radius: 3px;
+      background: #fff;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      color: #6b7280;
+    }
+    .pag-btn:hover { background: #f3f4f6; }
+
+    /* ── Modals ─────────────────────────────────────────────────────── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, .45);
+      z-index: 500;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 6px;
+      width: 100%;
+      max-width: 480px;
+      margin: 16px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, .18);
+    }
+    .modal-title {
+      padding: 20px 24px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #111827;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .modal-body {
+      padding: 20px 24px;
+      font-size: 13px;
+      color: #374151;
+      line-height: 1.6;
+    }
+    .modal-body p + p { margin-top: 10px; }
+    .modal-body ul {
+      margin: 10px 0 10px 18px;
+    }
+    .modal-body li { margin-bottom: 5px; }
+    .modal-footer {
+      padding: 14px 24px;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Warning notice inside modal */
+    .modal-warning {
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      border-radius: 4px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #92400e;
+      margin-bottom: 14px;
+    }
+    .modal-warning strong { font-weight: 700; }
+
+    .modal-amount {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+      padding: 10px 14px;
+      margin: 14px 0;
+    }
+    .modal-amount .a-label { font-size: 12px; color: #6b7280; font-weight: 600; }
+    .modal-amount .a-val { font-size: 16px; font-weight: 700; color: #111827; }
+
+    /* Confirm checkbox */
+    .modal-confirm-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .modal-confirm-check input[type=checkbox] {
+      width: 16px; height: 16px;
+      margin-top: 1px;
+      cursor: pointer;
+      flex-shrink: 0;
+      accent-color: #dc2626;
+    }
+    .modal-confirm-check label {
+      font-size: 13px;
+      color: #92400e;
+      cursor: pointer;
+      line-height: 1.4;
+    }
+
+    /* ── State visibility helpers ───────────────────────────────────── */
+    .show-active, .show-inactive, .show-cancelled { display: none; }
+    .st-active    .show-active    { display: flex; }
+    .st-inactive  .show-inactive  { display: flex; }
+    .st-cancelled .show-cancelled { display: flex; }
+
+    /* For non-flex elements */
+    .st-active    .show-active.block   { display: block; }
+    .st-inactive  .show-inactive.block { display: block; }
+    .st-cancelled .show-cancelled.block { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- ── Demo switcher ─────────────────────────────────────────────────── -->
+<div class="demo-bar">
+  <span>Simulate subscription status:</span>
+  <button class="demo-btn on" onclick="setState('active',this)">Active</button>
+  <button class="demo-btn"   onclick="setState('inactive',this)">Inactive</button>
+  <button class="demo-btn"   onclick="setState('cancelled',this)">Cancelled</button>
+  <div class="ticket">Prototype · <a href="https://lbc-lbc.atlassian.net/browse/LBCSUBSCRI-1071" target="_blank">LBCSUBSCRI-1071</a></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     AUTOMATIC RENEWAL PANEL
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="root" data-state="active">
+<div class="ar-panel" id="ar-panel">
+
+  <!-- Header -->
+  <div class="ar-header">
+    <span class="ar-title">Automatic renewal</span>
+    <span class="badge badge-active   show-active">Active</span>
+    <span class="badge badge-inactive show-inactive">Inactive</span>
+    <span class="badge badge-cancelled show-cancelled">Cancelled</span>
+
+    <div class="ar-actions">
+
+      <!-- Active state -->
+      <div class="show-active" style="display:none; gap:10px;">
+        <button class="btn btn-outline-grey" onclick="openModal('modal-refund')">Refund previous month</button>
+        <button class="btn btn-outline-red"  onclick="openModal('modal-deactivate')">Deactivate automatic renewal</button>
+      </div>
+
+      <!-- Inactive state -->
+      <div class="show-inactive" style="display:none; gap:10px;">
+        <button class="btn btn-outline-grey" onclick="openModal('modal-refund')">Refund previous month</button>
+        <button class="btn btn-outline-green" onclick="openModal('modal-reactivate')">Reactivate automatic renewal</button>
+      </div>
+
+      <!-- Cancelled state -->
+      <div class="show-cancelled" style="display:none; gap:10px;">
+        <button class="btn btn-outline-grey" onclick="openModal('modal-refund-cancelled')">Refund previous month</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Payment info -->
+  <div class="ar-info" id="ar-info">
+    <div class="ar-info-item">
+      <div class="info-label">Last payment</div>
+      <div class="info-value" id="val-last">27/11/2026</div>
+    </div>
+    <div class="ar-info-item show-active show-inactive" style="display:none; flex-direction:column;">
+      <div class="info-label">Next payment</div>
+      <div class="info-value" id="val-next">27/12/2026</div>
+    </div>
+    <div class="ar-info-item show-cancelled block" style="display:none; flex-direction:column;">
+      <div class="info-label">Next payment</div>
+      <div class="info-value" style="color:#9ca3af;">None</div>
+    </div>
+    <div class="ar-info-item">
+      <div class="info-label">Monthly amount</div>
+      <div class="info-value">99,90 € HT</div>
+    </div>
+  </div>
+
+  <!-- Cancelled notice -->
+  <div class="ar-notice show-cancelled block" id="cancelled-notice" style="color:#6b7280; font-size:13px; display:none;">
+    The automatic renewal has been permanently cancelled. The ad will remain online until its expiry date. Reactivation is no longer possible.
+  </div>
+
+</div><!-- /ar-panel -->
+
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     HISTORY SECTION
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="history-panel">
+  <div class="history-header">History</div>
+
+  <div class="tabs">
+    <div class="tab" onclick="switchTab(this, 'tab-ad')">Ad</div>
+    <div class="tab" onclick="switchTab(this, 'tab-options')">Options / Manual insertion fees</div>
+    <div class="tab active" onclick="switchTab(this, 'tab-renewal')">Automatic renewal</div>
+  </div>
+
+  <div id="tab-ad" class="history-table-wrap" style="display:none">
+    <table>
+      <thead><tr><th>Date</th><th>Action</th><th>Accepted</th><th>Author</th></tr></thead>
+      <tbody><tr class="empty-row"><td colspan="4">No ad history</td></tr></tbody>
+    </table>
+    <div class="pagination"><span id="pag-ad">0–0 of 0</span><button class="pag-btn">&#8249;</button><button class="pag-btn">&#8250;</button></div>
+  </div>
+
+  <div id="tab-options" class="history-table-wrap" style="display:none">
+    <table>
+      <thead><tr><th>Date</th><th>Action</th><th>Accepted</th><th>Author</th></tr></thead>
+      <tbody><tr class="empty-row"><td colspan="4">No options history</td></tr></tbody>
+    </table>
+    <div class="pagination"><span>0–0 of 0</span><button class="pag-btn">&#8249;</button><button class="pag-btn">&#8250;</button></div>
+  </div>
+
+  <div id="tab-renewal" class="history-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Action</th>
+          <th>Accepted</th>
+          <th>Author</th>
+        </tr>
+      </thead>
+      <tbody id="history-body">
+        <tr class="empty-row" id="empty-row">
+          <td colspan="4">No automatic renewal history</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pagination">
+      <span id="pag-renewal">0–0 of 0</span>
+      <button class="pag-btn">&#8249;</button>
+      <button class="pag-btn">&#8250;</button>
+    </div>
+  </div>
+
+</div><!-- /history-panel -->
+</div><!-- /page -->
+
+
+<!-- ════════════════════════════════════════════════════════════════════
+     MODAL — Deactivate automatic renewal  (→ Inactive, reversible)
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-deactivate">
+  <div class="modal">
+    <div class="modal-title">Deactivate automatic renewal</div>
+    <div class="modal-body">
+      <p>You are about to <strong>deactivate the automatic renewal</strong> for this ad.</p>
+      <ul>
+        <li>The renewal status will switch to <strong>Inactive</strong>.</li>
+        <li>No new payment will be charged.</li>
+        <li>The ad will remain online until its expiry date.</li>
+        <li>The customer or the Support team will be able to reactivate the renewal at any time.</li>
+      </ul>
+      <p>This action is <strong>reversible</strong>.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('modal-deactivate')">Cancel</button>
+      <button class="btn btn-solid-grey" onclick="confirmDeactivate()">Confirm deactivation</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════════════════
+     MODAL — Reactivate automatic renewal  (→ Active)
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-reactivate">
+  <div class="modal">
+    <div class="modal-title">Reactivate automatic renewal</div>
+    <div class="modal-body">
+      <p>You are about to <strong>reactivate the automatic renewal</strong> for this ad.</p>
+      <ul>
+        <li>The renewal status will switch back to <strong>Active</strong>.</li>
+        <li>The next payment will be charged on <strong>27/12/2026</strong> for <strong>99,90 € HT</strong>.</li>
+      </ul>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('modal-reactivate')">Cancel</button>
+      <button class="btn btn-solid-green" onclick="confirmReactivate()">Confirm reactivation</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════════════════
+     MODAL — Refund previous month  (from Active or Inactive)
+     KEY FIX — LBCSUBSCRI-1071 : explicit CANCEL before REFUND
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-refund">
+  <div class="modal">
+    <div class="modal-title">Refund previous month</div>
+    <div class="modal-body">
+
+      <div class="modal-warning">
+        <strong>Warning — this action is irreversible.</strong><br>
+        Issuing a refund will <strong>permanently cancel the automatic renewal</strong>. It will no longer be possible to reactivate it.
+      </div>
+
+      <div class="modal-amount">
+        <div>
+          <div class="a-label">Refund amount</div>
+          <div style="font-size:11px; color:#9ca3af; margin-top:2px;">Last payment — 27/11/2026</div>
+        </div>
+        <div class="a-val">99,90 € HT</div>
+      </div>
+
+      <p>Processing this refund will:</p>
+      <ol style="margin: 10px 0 10px 18px;">
+        <li style="margin-bottom:5px;">Permanently cancel the automatic renewal (status: <strong>Cancelled</strong>).</li>
+        <li style="margin-bottom:5px;">Issue a refund of <strong>99,90 € HT</strong> to the customer's payment method.</li>
+        <li>Leave the ad online until its expiry date with no further charges.</li>
+      </ol>
+      <p>If the customer wants a new automatic renewal, they will need to extend their ad.</p>
+
+      <div class="modal-confirm-check" onclick="toggleConfirmCheck()">
+        <input type="checkbox" id="refund-check" />
+        <label for="refund-check">I have informed the customer that this refund will permanently cancel the automatic renewal.</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('modal-refund')">Cancel</button>
+      <button class="btn btn-solid-red" id="btn-refund-confirm" disabled onclick="confirmRefund()">Confirm refund and cancellation</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════════════════
+     MODAL — Refund previous month  (from Cancelled — no subscription impact)
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-refund-cancelled">
+  <div class="modal">
+    <div class="modal-title">Refund previous month</div>
+    <div class="modal-body">
+      <p>The automatic renewal is already permanently cancelled. This refund will not affect the subscription status.</p>
+      <div class="modal-amount">
+        <div>
+          <div class="a-label">Refund amount</div>
+          <div style="font-size:11px; color:#9ca3af; margin-top:2px;">Last payment — 27/11/2026</div>
+        </div>
+        <div class="a-val">99,90 € HT</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('modal-refund-cancelled')">Cancel</button>
+      <button class="btn btn-solid-red" onclick="confirmRefundOnly()">Confirm refund</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  /* ── State management ─────────────────────────────────────────────── */
+  let state = 'active';
+  let historyCount = 0;
+
+  function setState(s, btn) {
+    state = s;
+    const root = document.getElementById('root');
+    root.className = 'page st-' + s;
+
+    // Active/Inactive info row: show/hide Next payment
+    document.querySelectorAll('.show-active, .show-inactive, .show-cancelled').forEach(el => {
+      const show =
+        (el.classList.contains('show-active')    && s === 'active')    ||
+        (el.classList.contains('show-inactive')  && s === 'inactive')  ||
+        (el.classList.contains('show-cancelled') && s === 'cancelled');
+      if (el.tagName === 'DIV' && !el.classList.contains('ar-actions') && !el.classList.contains('ar-notice')) {
+        el.style.display = show ? 'flex' : 'none';
+      }
+    });
+
+    // Cancelled notice
+    const notice = document.getElementById('cancelled-notice');
+    notice.style.display = s === 'cancelled' ? 'block' : 'none';
+
+    // Action buttons in header
+    document.querySelectorAll('.ar-actions > div').forEach(el => {
+      el.style.display = 'none';
+    });
+    const map = { active: 0, inactive: 1, cancelled: 2 };
+    document.querySelectorAll('.ar-actions > div')[map[s]].style.display = 'flex';
+
+    // Demo buttons
+    document.querySelectorAll('.demo-btn').forEach(b => b.classList.remove('on'));
+    if (btn) btn.classList.add('on');
+
+    // Reset checkbox
+    const cb = document.getElementById('refund-check');
+    if (cb) { cb.checked = false; updateRefundBtn(); }
+  }
+
+  /* ── Tabs ─────────────────────────────────────────────────────────── */
+  function switchTab(el, id) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    ['tab-ad','tab-options','tab-renewal'].forEach(t => {
+      document.getElementById(t).style.display = t === id ? 'block' : 'none';
+    });
+  }
+
+  /* ── Modals ───────────────────────────────────────────────────────── */
+  function openModal(id) {
+    document.getElementById(id).classList.add('open');
+    if (id === 'modal-refund') {
+      const cb = document.getElementById('refund-check');
+      cb.checked = false;
+      updateRefundBtn();
+    }
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+  });
+
+  /* ── Checkbox ─────────────────────────────────────────────────────── */
+  function toggleConfirmCheck() {
+    const cb = document.getElementById('refund-check');
+    cb.checked = !cb.checked;
+    updateRefundBtn();
+  }
+  function updateRefundBtn() {
+    const cb  = document.getElementById('refund-check');
+    const btn = document.getElementById('btn-refund-confirm');
+    btn.disabled = !cb.checked;
+  }
+
+  /* ── History ──────────────────────────────────────────────────────── */
+  function addHistory(action, accepted) {
+    historyCount++;
+    const empty = document.getElementById('empty-row');
+    if (empty) empty.remove();
+    const tbody = document.getElementById('history-body');
+    const today = new Date().toLocaleDateString('fr-FR');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${today}</td>
+      <td>${action}</td>
+      <td>${accepted}</td>
+      <td>SC Agent</td>
+    `;
+    tbody.insertBefore(tr, tbody.firstChild);
+    document.getElementById('pag-renewal').textContent = `1–${historyCount} of ${historyCount}`;
+  }
+
+  /* ── Actions ──────────────────────────────────────────────────────── */
+  function confirmDeactivate() {
+    closeModal('modal-deactivate');
+    setState('inactive', document.querySelectorAll('.demo-btn')[1]);
+    addHistory('Deactivate automatic renewal', 'Yes');
+  }
+
+  function confirmReactivate() {
+    closeModal('modal-reactivate');
+    setState('active', document.querySelectorAll('.demo-btn')[0]);
+    addHistory('Reactivate automatic renewal', 'Yes');
+  }
+
+  function confirmRefund() {
+    closeModal('modal-refund');
+    // 1 — Cancel subscription first (rule per LBCSUBSCRI-1071)
+    setState('cancelled', document.querySelectorAll('.demo-btn')[2]);
+    addHistory('Subscription cancelled', 'Yes');
+    // 2 — Refund
+    addHistory('Refund previous month — 99,90 € HT', 'Yes');
+  }
+
+  function confirmRefundOnly() {
+    closeModal('modal-refund-cancelled');
+    addHistory('Refund previous month — 99,90 € HT', 'Yes');
+  }
+
+  /* ── Init ─────────────────────────────────────────────────────────── */
+  document.getElementById('root').className = 'page st-active';
+  document.querySelectorAll('.ar-actions > div').forEach((el, i) => {
+    el.style.display = i === 0 ? 'flex' : 'none';
+  });
+  // Show active-only info fields
+  document.querySelectorAll('.show-active').forEach(el => {
+    el.style.display = 'flex';
+  });
+</script>
+</body>
+</html>
