@@ -398,13 +398,12 @@
       <!-- Active state -->
       <div class="show-active" style="display:none; gap:10px;">
         <button class="btn btn-outline-grey" onclick="openModal('modal-refund')">Refund previous month</button>
-        <button class="btn btn-outline-red"  onclick="openModal('modal-deactivate')">Deactivate automatic renewal</button>
+        <button class="btn btn-outline-grey" onclick="openModal('modal-deactivate')">Deactivate automatic renewal</button>
       </div>
 
       <!-- Inactive state -->
       <div class="show-inactive" style="display:none; gap:10px;">
         <button class="btn btn-outline-grey" onclick="openModal('modal-refund')">Refund previous month</button>
-        <button class="btn btn-outline-green" onclick="openModal('modal-reactivate')">Reactivate automatic renewal</button>
       </div>
 
       <!-- Cancelled state -->
@@ -510,34 +509,13 @@
         <li>The renewal status will switch to <strong>Inactive</strong>.</li>
         <li>No new payment will be charged.</li>
         <li>The ad will remain online until its expiry date.</li>
-        <li>The customer or the Support team will be able to reactivate the renewal at any time.</li>
+        <li>The customer will be able to reactivate the renewal from their account at any time.</li>
       </ul>
       <p>This action is <strong>reversible</strong>.</p>
     </div>
     <div class="modal-footer">
       <button class="btn btn-cancel" onclick="closeModal('modal-deactivate')">Cancel</button>
       <button class="btn btn-solid-grey" onclick="confirmDeactivate()">Confirm deactivation</button>
-    </div>
-  </div>
-</div>
-
-
-<!-- ════════════════════════════════════════════════════════════════════
-     MODAL — Reactivate automatic renewal  (→ Active)
-═══════════════════════════════════════════════════════════════════════ -->
-<div class="modal-overlay" id="modal-reactivate">
-  <div class="modal">
-    <div class="modal-title">Reactivate automatic renewal</div>
-    <div class="modal-body">
-      <p>You are about to <strong>reactivate the automatic renewal</strong> for this ad.</p>
-      <ul>
-        <li>The renewal status will switch back to <strong>Active</strong>.</li>
-        <li>The next payment will be charged on <strong>27/12/2026</strong> for <strong>99,90 € HT</strong>.</li>
-      </ul>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-cancel" onclick="closeModal('modal-reactivate')">Cancel</button>
-      <button class="btn btn-solid-green" onclick="confirmReactivate()">Confirm reactivation</button>
     </div>
   </div>
 </div>
@@ -552,11 +530,6 @@
     <div class="modal-title">Refund previous month</div>
     <div class="modal-body">
 
-      <div class="modal-warning">
-        <strong>Warning — this action is irreversible.</strong><br>
-        Issuing a refund will <strong>permanently cancel the automatic renewal</strong>. It will no longer be possible to reactivate it.
-      </div>
-
       <div class="modal-amount">
         <div>
           <div class="a-label">Refund amount</div>
@@ -565,22 +538,12 @@
         <div class="a-val">99,90 € HT</div>
       </div>
 
-      <p>Processing this refund will:</p>
-      <ol style="margin: 10px 0 10px 18px;">
-        <li style="margin-bottom:5px;">Permanently cancel the automatic renewal (status: <strong>Cancelled</strong>).</li>
-        <li style="margin-bottom:5px;">Issue a refund of <strong>99,90 € HT</strong> to the customer's payment method.</li>
-        <li>Leave the ad online until its expiry date with no further charges.</li>
-      </ol>
-      <p>If the customer wants a new automatic renewal, they will need to extend their ad.</p>
-
-      <div class="modal-confirm-check" onclick="toggleConfirmCheck()">
-        <input type="checkbox" id="refund-check" />
-        <label for="refund-check">I have informed the customer that this refund will permanently cancel the automatic renewal.</label>
-      </div>
+      <p>A refund of <strong>99,90 € HT</strong> will be issued to the customer's payment method.</p>
+      <p>Confirming this refund will <strong>permanently cancel the automatic renewal</strong>. The ad will remain online until 27/01/2027 with no further charges. If the customer wishes to set up a new automatic renewal, they will need to extend their ad.</p>
     </div>
     <div class="modal-footer">
       <button class="btn btn-cancel" onclick="closeModal('modal-refund')">Cancel</button>
-      <button class="btn btn-solid-red" id="btn-refund-confirm" disabled onclick="confirmRefund()">Confirm refund and cancellation</button>
+      <button class="btn btn-solid-red" onclick="confirmRefund()">Confirm refund</button>
     </div>
   </div>
 </div>
@@ -663,11 +626,6 @@
   /* ── Modals ───────────────────────────────────────────────────────── */
   function openModal(id) {
     document.getElementById(id).classList.add('open');
-    if (id === 'modal-refund') {
-      const cb = document.getElementById('refund-check');
-      cb.checked = false;
-      updateRefundBtn();
-    }
   }
   function closeModal(id) {
     document.getElementById(id).classList.remove('open');
@@ -675,18 +633,6 @@
   document.querySelectorAll('.modal-overlay').forEach(o => {
     o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
   });
-
-  /* ── Checkbox ─────────────────────────────────────────────────────── */
-  function toggleConfirmCheck() {
-    const cb = document.getElementById('refund-check');
-    cb.checked = !cb.checked;
-    updateRefundBtn();
-  }
-  function updateRefundBtn() {
-    const cb  = document.getElementById('refund-check');
-    const btn = document.getElementById('btn-refund-confirm');
-    btn.disabled = !cb.checked;
-  }
 
   /* ── History ──────────────────────────────────────────────────────── */
   function addHistory(action, accepted) {
@@ -711,12 +657,6 @@
     closeModal('modal-deactivate');
     setState('inactive', document.querySelectorAll('.demo-btn')[1]);
     addHistory('Deactivate automatic renewal', 'Yes');
-  }
-
-  function confirmReactivate() {
-    closeModal('modal-reactivate');
-    setState('active', document.querySelectorAll('.demo-btn')[0]);
-    addHistory('Reactivate automatic renewal', 'Yes');
   }
 
   function confirmRefund() {
